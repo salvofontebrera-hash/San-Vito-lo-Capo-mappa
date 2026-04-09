@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>San Vito lo Capo — Mappa Turistica</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--sea:#0077b6;--sea2:#023e8a;--aqua:#48cae4;--sand:#f8f0dc;--sand2:#e8d5a3;--pine:#2d6a4f;--dark:#1a1a2e;--mid:#4a4a6a;--sh:0 6px 24px rgba(0,119,182,.18);}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--sand);color:var(--dark);}
+#app{display:flex;flex-direction:column;height:100%;}
+header{background:linear-gradient(135deg,var(--sea),var(--sea2) 55%,var(--pine));padding:10px 14px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 16px rgba(0,0,0,.28);z-index:1000;flex-shrink:0;}
+.hl{display:flex;align-items:center;gap:10px;}
+.hico{width:42px;height:42px;background:var(--sand);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+h1{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:900;color:#fff;line-height:1.1;}
+h1 small{display:block;font-family:'DM Sans',sans-serif;font-weight:300;font-size:.58rem;letter-spacing:3px;text-transform:uppercase;color:var(--aqua);margin-top:2px;}
+.btn-qr{background:var(--sand);color:var(--sea);border:none;padding:7px 13px;border-radius:18px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:.78rem;cursor:pointer;white-space:nowrap;}
+.filters{background:#fff;border-bottom:2px solid var(--sand2);padding:7px 12px;display:flex;align-items:center;gap:7px;overflow-x:auto;flex-shrink:0;scrollbar-width:none;}
+.filters::-webkit-scrollbar{display:none;}
+.fl{font-size:.63rem;text-transform:uppercase;letter-spacing:2px;color:var(--mid);font-weight:500;white-space:nowrap;flex-shrink:0;}
+.fb{padding:5px 12px;border-radius:18px;border:1.5px solid var(--sand2);background:transparent;font-family:'DM Sans',sans-serif;font-size:.76rem;font-weight:500;cursor:pointer;white-space:nowrap;flex-shrink:0;color:var(--mid);transition:.15s;}
+.fb.on{background:var(--sea);border-color:var(--sea);color:#fff;}
+#map-wrap{flex:1;min-height:0;position:relative;}
+#map{width:100%;height:100%;}
+#loader{position:absolute;inset:0;background:var(--sand);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:20;}
+#loader.hide{display:none;}
+.spin{width:38px;height:38px;border:3px solid var(--sand2);border-top-color:var(--sea);border-radius:50%;animation:sp .7s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg)}}
+#loader p{font-size:.8rem;color:var(--mid);}
+#err{display:none;position:absolute;inset:0;background:var(--sand);flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;z-index:20;}
+#err.show{display:flex;}
+#err h2{font-family:'Playfair Display',serif;font-size:1.15rem;}
+#err p{font-size:.8rem;color:var(--mid);max-width:270px;line-height:1.5;}
+#err a{background:var(--sea);color:#fff;padding:9px 20px;border-radius:20px;text-decoration:none;font-size:.8rem;font-weight:500;}
+#plist{display:none;position:absolute;inset:0;overflow-y:auto;background:var(--sand);padding:10px;z-index:20;}
+#plist.show{display:block;}
+.pc{background:#fff;border-radius:10px;padding:11px 13px;margin-bottom:9px;box-shadow:var(--sh);}
+.pc h3{font-family:'Playfair Display',serif;font-size:.93rem;margin-bottom:3px;}
+.pc p{font-size:.73rem;color:var(--mid);line-height:1.4;}
+.pc a{color:var(--sea);font-size:.7rem;font-weight:600;}
+.infobar{background:linear-gradient(90deg,var(--sea),var(--sea2));color:rgba(255,255,255,.85);text-align:center;font-size:.67rem;padding:5px 16px;flex-shrink:0;}
+.infobar strong{color:#fff;}
+/* Popup */
+.leaflet-popup-content-wrapper{border-radius:14px!important;box-shadow:var(--sh)!important;padding:0!important;}
+.leaflet-popup-content{margin:0!important;}
+.leaflet-popup-tip-container{display:none!important;}
+.pu{padding:13px 15px;min-width:160px;max-width:220px;}
+.pu-cat{font-size:.58rem;text-transform:uppercase;letter-spacing:2px;font-weight:700;margin-bottom:3px;}
+.pu-name{font-family:'Playfair Display',serif;font-size:.93rem;font-weight:700;line-height:1.2;margin-bottom:5px;}
+.pu-desc{font-size:.72rem;color:var(--mid);line-height:1.4;margin-bottom:7px;}
+.pu-btns{display:flex;gap:6px;flex-wrap:wrap;}
+.pu-nav{display:inline-block;background:var(--pine);color:#fff;text-decoration:none;font-size:.68rem;font-weight:600;padding:4px 10px;border-radius:9px;}
+.pu-link{display:inline-block;background:var(--sea);color:#fff;text-decoration:none;font-size:.68rem;font-weight:600;padding:4px 10px;border-radius:9px;}
+/* Modal QR */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.ov.open{display:flex;}
+.mc{background:#fff;border-radius:20px;padding:26px 30px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.28);max-width:310px;width:90%;position:relative;animation:mi .25s ease;}
+@keyframes mi{from{transform:scale(.87) translateY(14px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.mcl{position:absolute;top:11px;right:14px;font-size:1.2rem;cursor:pointer;background:none;border:none;color:var(--mid);}
+.mt{font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:900;margin-bottom:3px;}
+.ms{font-size:.72rem;color:var(--mid);margin-bottom:16px;}
+#qrcode{display:flex;justify-content:center;margin:0 auto 13px;padding:10px;background:var(--sand);border-radius:11px;border:1px solid var(--sand2);}
+.murl{font-size:.64rem;color:var(--mid);word-break:break-all;background:var(--sand);padding:7px 10px;border-radius:7px;font-family:monospace;}
+.mnote{font-size:.67rem;color:var(--mid);margin-top:9px;font-style:italic;line-height:1.4;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="hl">
+      <div class="hico">🌊</div>
+      <h1>San Vito lo Capo<small>Mappa Turistica Digitale</small></h1>
+    </div>
+    <button class="btn-qr" onclick="openQR()">📲 QR</button>
+  </header>
+  <div class="filters">
+    <span class="fl">Filtra:</span>
+    <button class="fb on" onclick="flt('all',this)">Tutti</button>
+    <button class="fb" onclick="flt('spiaggia',this)">🏖 Spiagge</button>
+    <button class="fb" onclick="flt('ristorante',this)">🍽 Ristoranti</button>
+    <button class="fb" onclick="flt('servizi',this)">🏥 Servizi</button>
+    <button class="fb" onclick="flt('cultura',this)">⛪ Cultura</button>
+    <button class="fb" onclick="flt('sport',this)">🤿 Sport</button>
+    <button class="fb" onclick="flt('campeggio',this)">🏕 Campeggio</button>
+    <button class="fb" onclick="flt('trasporti',this)">🚌 Trasporti</button>
+  </div>
+  <div id="map-wrap">
+    <div id="loader"><div class="spin"></div><p>Caricamento mappa…</p></div>
+    <div id="map"></div>
+    <div id="err">
+      <div style="font-size:3rem">🗺️</div>
+      <h2>Mappa non disponibile</h2>
+      <p>Connessione assente o troppo lenta per caricare la libreria cartografica. Attiva il WiFi e ricarica la pagina, oppure visualizza la lista.</p>
+      <a href="#" onclick="showList();return false;">📋 Lista luoghi</a>
+    </div>
+    <div id="plist"></div>
+  </div>
+  <div class="infobar"><strong>La Pineta Camping Village</strong> · Via del Secco, 90 · Tel. +39 0923 972818 · campinglapineta.it</div>
+</div>
+
+<div class="ov" id="qrModal">
+  <div class="mc">
+    <button class="mcl" onclick="closeQR()">✕</button>
+    <div class="mt">📲 Condividi</div>
+    <div class="ms">Scansiona per aprire la mappa</div>
+    <div id="qrcode"></div>
+    <div class="murl" id="mapUrl">—</div>
+    <div class="mnote">Su Netlify il QR punterà automaticamente all'URL pubblico.</div>
+  </div>
+</div>
+
+<script>
+// ── COORDINATE REALI da OpenStreetMap/GPS ────────────────────────────────────
+// La Pineta: 38.17403, 12.74813  (verificato da CamperOnLine e GPS)
+// Santuario: 38.17460, 12.73580
+// Porto:     38.17580, 12.72920
+// Spiaggia centrale: 38.17500, 12.73200 (fronte mare centro paese)
+const POI = [
+  // SPIAGGE
+  {n:"Spiaggia Centrale",        cat:"spiaggia",   lat:38.17500,lng:12.73200,ico:"🏖",col:"#0096c7",d:"Sabbia bianca e mare cristallino — il cuore balneare di San Vito lo Capo."},
+  {n:"Cala Mancina",             cat:"spiaggia",   lat:38.17020,lng:12.72060,ico:"🏖",col:"#0096c7",d:"Caletta a 1,4 km — snorkeling fantastico, accessibile a piedi via sentiero."},
+  {n:"Grotta di Cala Mancina",   cat:"spiaggia",   lat:38.16980,lng:12.71950,ico:"🌊",col:"#0096c7",d:"Formazione rocciosa con grotta, circa 1,7 km dal centro."},
+  {n:"Grotta del Cavallo",       cat:"spiaggia",   lat:38.16810,lng:12.71730,ico:"🌊",col:"#0096c7",d:"Grotta marina a circa 2 km, raggiungibile via sentiero costiero."},
+
+  // CAMPEGGIO — coordinate GPS reali
+  {n:"La Pineta Camping Village",cat:"campeggio",  lat:38.17403,lng:12.74813,ico:"🏕",col:"#2d6a4f",d:"Via del Secco, 90 · Tel. 0923 972818 · 300 m dalla spiaggia. Ristorante, 2 piscine, tennis.",link:"https://www.campinglapineta.it"},
+
+  // CULTURA
+  {n:"Santuario di San Vito",    cat:"cultura",    lat:38.17460,lng:12.73580,ico:"⛪",col:"#c75c3a",d:"Santuario patronale del paese, risalente al XVIII secolo. Centro storico."},
+  {n:"Torre del Faro",           cat:"cultura",    lat:38.17380,lng:12.72760,ico:"🏛",col:"#c75c3a",d:"Storica torre di avvistamento nella zona del faro costiero."},
+  {n:"Porto Turistico",          cat:"cultura",    lat:38.17580,lng:12.72920,ico:"⚓",col:"#c75c3a",d:"Darsena per imbarcazioni da diporto. Punto di partenza per gite in barca."},
+  {n:"Cimitero Comunale",        cat:"cultura",    lat:38.17120,lng:12.72640,ico:"🌿",col:"#6b8e6b",d:"Cimitero storico nei pressi di Via Torrazze."},
+
+  // SERVIZI
+  {n:"Municipio",                cat:"servizi",    lat:38.17440,lng:12.73620,ico:"🏛",col:"#7b6fa0",d:"Comune di San Vito lo Capo · Tel. 0923 67271."},
+  {n:"Carabinieri",              cat:"servizi",    lat:38.17390,lng:12.73500,ico:"🚓",col:"#7b6fa0",d:"Stazione Carabinieri · Tel. 0923 972346."},
+  {n:"Guardia Medica",           cat:"servizi",    lat:38.17470,lng:12.73640,ico:"🏥",col:"#e63946",d:"Pronto Soccorso · Tel. 0923 972091. Emergenza: 118."},
+  {n:"Farmacia",                 cat:"servizi",    lat:38.17420,lng:12.73590,ico:"💊",col:"#e63946",d:"Tel. 0923 972153. Orari estesi in stagione."},
+  {n:"Ufficio Turistico (Pro Loco)",cat:"servizi", lat:38.17450,lng:12.73600,ico:"ℹ️",col:"#7b6fa0",d:"Tel. 0923 974300. Info escursioni, alloggi e eventi."},
+  {n:"Polizia Municipale",       cat:"servizi",    lat:38.17400,lng:12.73480,ico:"🚔",col:"#7b6fa0",d:"Tel. 0923 672218 / 0923 672295."},
+  {n:"Ufficio Postale",          cat:"servizi",    lat:38.17410,lng:12.73520,ico:"📮",col:"#7b6fa0",d:"Poste Italiane — centro storico di San Vito."},
+
+  // RISTORANTI
+  {n:"La Pineta — Ristorante & Pizzeria",cat:"ristorante",lat:38.17403,lng:12.74813,ico:"🍽",col:"#f4a261",d:"Nel Camping Village La Pineta. Chef V. Caradonna, vincitore Cous Cous Fest 2009. Menu di pesce fresco, pizzeria serale. Aperto anche a esterni.",link:"https://www.campinglapineta.it"},
+  {n:"Lungomare del Porto",      cat:"ristorante", lat:38.17600,lng:12.73000,ico:"🐟",col:"#f4a261",d:"Ristoranti con terrazza sul porto. Il cous cous di pesce è il piatto bandiera."},
+  {n:"Piazza Marinella / Marina",cat:"ristorante", lat:38.17550,lng:12.73280,ico:"☕",col:"#f4a261",d:"Bar, gelaterie e movida estiva. Cuore sociale del paese."},
+
+  // SPORT
+  {n:"Diving & Noleggio Attrezzatura",cat:"sport", lat:38.17560,lng:12.72880,ico:"🤿",col:"#00b4d8",d:"Zona porto — kayak, SUP, snorkeling e diving. Offerta stagionale."},
+  {n:"Riserva Naturale dello Zingaro",cat:"sport", lat:38.11800,lng:12.76500,ico:"🦅",col:"#00b4d8",d:"A ~12 km da San Vito. Riserva marina protetta, sentieri e calette selvagge.",link:"https://www.riservanaturaledellozingaro.com"},
+  {n:"Monte Monaco",             cat:"sport",      lat:38.16280,lng:12.71450,ico:"⛰",col:"#00b4d8",d:"Promontorio con sentiero panoramico (264 m). Vista mozzafiato sul Golfo."},
+
+  // TRASPORTI
+  {n:"Bus Terminal AST/SAIS",    cat:"trasporti",  lat:38.17340,lng:12.73340,ico:"🚌",col:"#6d6875",d:"Autobus per Trapani (33 km), Palermo (105 km) e Castellammare del Golfo."},
+  {n:"Parcheggio SP16 / Via Savoia",cat:"trasporti",lat:38.16228,lng:12.73680,ico:"🅿️",col:"#6d6875",d:"Parcheggio principale SP16 — ingresso sud paese, navetta gratuita per il centro in estate. ~90 posti."},
+  {n:"Parcheggio Titta (Porto/Faro)",cat:"trasporti",lat:38.18242,lng:12.73124,ico:"🅿️",col:"#6d6875",d:"Via Faro, 99 — parcheggio custodito h24 vicino al porto. Car valet disponibile."},
+  {n:"Parcheggio Sugameli (Via Piana)",cat:"trasporti",lat:38.17395,lng:12.74242,ico:"🅿️",col:"#6d6875",d:"Via Piana — parcheggio misto auto/camper, zona villaggio Azzurro."},
+];
+
+const catCol={spiaggia:"#0096c7",campeggio:"#2d6a4f",cultura:"#c75c3a",
+  servizi:"#7b6fa0",ristorante:"#f4a261",sport:"#00b4d8",trasporti:"#6d6875"};
+
+let M=null, marks=[], ready=false, qrDone=false;
+
+// ── DYNAMIC LOADER ───────────────────────────────────────────────────────────
+function ld(src,cb){
+  const s=document.createElement('script');
+  s.src=src;
+  s.onload=()=>cb(null);
+  s.onerror=()=>cb(new Error('e'));
+  document.head.appendChild(s);
+}
+function lc(h){
+  const l=document.createElement('link');
+  l.rel='stylesheet';l.href=h;
+  document.head.appendChild(l);
+}
+
+function tryLoad(cdns, idx, cb){
+  if(idx>=cdns.length){cb(new Error('all failed'));return;}
+  ld(cdns[idx], err=>{
+    if(!err && typeof L!=='undefined') cb(null);
+    else tryLoad(cdns, idx+1, cb);
+  });
+}
+
+function initMap(){
+  ready=true;
+  document.getElementById('loader').classList.add('hide');
+  M=L.map('map',{center:[38.17403,12.74000],zoom:14,zoomControl:true});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© <a href="https://openstreetmap.org">OpenStreetMap</a>',maxZoom:19
+  }).addTo(M);
+
+  POI.forEach(p=>{
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="46" viewBox="0 0 36 46">
+      <ellipse cx="18" cy="44" rx="6" ry="2.2" fill="rgba(0,0,0,.2)"/>
+      <path d="M18 1C9.2 1 2 8.2 2 17c0 11.5 16 29 16 29s16-17.5 16-29C34 8.2 26.8 1 18 1z"
+            fill="${p.col}" stroke="white" stroke-width="2.2"/>
+      <text x="18" y="21" text-anchor="middle" font-size="12" dominant-baseline="middle">${p.ico}</text>
+    </svg>`;
+    const ico=L.divIcon({html:svg,iconSize:[36,46],iconAnchor:[18,44],popupAnchor:[0,-42],className:''});
+    const lnk=p.link?`<a class="pu-link" href="${p.link}" target="_blank">🔗 Scopri</a>`:'';
+    const nav=`<a class="pu-nav" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving" target="_blank">🧭 Naviga</a>`;
+    const m=L.marker([p.lat,p.lng],{icon:ico})
+      .bindPopup(`<div class="pu"><div class="pu-cat" style="color:${p.col}">${p.cat.toUpperCase()}</div><div class="pu-name">${p.ico} ${p.n}</div><div class="pu-desc">${p.d}</div><div class="pu-btns">${nav}${lnk}</div></div>`,{maxWidth:230});
+    m._c=p.cat;
+    m.addTo(M);
+    marks.push(m);
+  });
+}
+
+function showErr(){
+  document.getElementById('loader').classList.add('hide');
+  document.getElementById('err').classList.add('show');
+}
+function showList(){
+  document.getElementById('err').classList.remove('show');
+  document.getElementById('map').style.display='none';
+  const el=document.getElementById('plist');
+  el.classList.add('show');
+  el.innerHTML=POI.map(p=>`<div class="pc"><h3>${p.ico} ${p.n}</h3><p>${p.d}</p>${p.link?`<a href="${p.link}" target="_blank">🔗 ${p.link}</a>`:''}</div>`).join('');
+}
+
+function flt(cat,btn){
+  document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(!ready)return;
+  marks.forEach(m=>{
+    const show=cat==='all'||m._c===cat;
+    show?(M.hasLayer(m)||M.addLayer(m)):(M.hasLayer(m)&&M.removeLayer(m));
+  });
+}
+
+function openQR(){
+  document.getElementById('qrModal').classList.add('open');
+  if(!qrDone){
+    const url=window.location.href;
+    document.getElementById('mapUrl').textContent=url;
+    if(typeof QRCode!=='undefined'){
+      new QRCode(document.getElementById('qrcode'),{text:url,width:185,height:185,colorDark:"#023e8a",colorLight:"#f8f0dc",correctLevel:QRCode.CorrectLevel.H});
+    } else {
+      document.getElementById('qrcode').innerHTML='<p style="font-size:.75rem;color:#666;padding:16px;text-align:center">QR disponibile online</p>';
+    }
+    qrDone=true;
+  }
+}
+function closeQR(){document.getElementById('qrModal').classList.remove('open');}
+document.getElementById('qrModal').addEventListener('click',e=>{if(e.target===document.getElementById('qrModal'))closeQR();});
+window.addEventListener('resize',()=>{if(M)M.invalidateSize();});
+
+// BOOT
+(function(){
+  lc('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css');
+  // 3 CDN in cascata: jsdelivr → unpkg → cdnjs
+  tryLoad([
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'
+  ], 0, err=>{
+    if(err) showErr(); else initMap();
+  });
+  // QR (non bloccante)
+  ld('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js', ()=>{});
+})();
+</script>
+</body>
+</html>
